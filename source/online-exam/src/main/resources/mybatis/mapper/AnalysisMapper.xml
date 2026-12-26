@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.AnalysisMapper">
+
+    <select id="getAverageScoreByCategory" resultType="java.util.Map">
+        SELECT
+            qb.category AS category,
+            AVG(ea.final_score / epq.score * 100) AS average_score
+        FROM
+            exam_answer ea
+        JOIN
+            exam_attempt et ON ea.attempt_id = et.id
+        JOIN
+            question_bank qb ON ea.question_id = qb.id
+        JOIN
+            exam_paper_question epq ON et.paper_id = epq.paper_id AND ea.question_id = epq.question_id
+        WHERE
+            et.user_id = #{userId}
+        AND
+            et.status = 'FINISHED'
+        GROUP BY
+            qb.category;
+    </select>
+
+</mapper>

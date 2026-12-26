@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.ExamAnswerMapper">
+
+    <resultMap id="ExamAnswerResult" type="com.example.exam.domain.ExamAnswer">
+        <id column="id" property="id"/>
+        <result column="attempt_id" property="attemptId"/>
+        <result column="question_id" property="questionId"/>
+        <result column="question_type" property="questionType"/>
+        <result column="user_answer_json" property="userAnswerJson"/>
+        <result column="ai_result_json" property="aiResultJson"/>
+        <result column="ai_score" property="aiScore"/>
+        <result column="is_correct" property="isCorrect"/>
+        <result column="final_score" property="finalScore"/>
+        <result column="judge_source" property="judgeSource"/>
+        <result column="judge_reason" property="judgeReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="question" javaType="com.example.exam.domain.QuestionBank">
+            <id column="question_id" property="id"/>
+            <result column="stem" property="stem"/>
+            <result column="question_type" property="questionType"/>
+            <result column="analysis" property="analysis"/>
+            <result column="answer_json" property="answerJson"/>
+        </association>
+    </resultMap>
+
+    <insert id="insertBatch" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exam_answer (
+            attempt_id, question_id, question_type, user_answer_json,
+            ai_result_json, ai_score, is_correct, final_score,
+            judge_source, judge_reason, created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.attemptId},
+            #{item.questionId},
+            #{item.questionType},
+            #{item.userAnswerJson},
+            #{item.aiResultJson},
+            #{item.aiScore},
+            #{item.isCorrect},
+            #{item.finalScore},
+            #{item.judgeSource},
+            #{item.judgeReason},
+            #{item.createdAt},
+            #{item.updatedAt}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateAiJudgeResult">
+        UPDATE exam_answer
+        SET ai_result_json = #{answer.aiResultJson},
+            ai_score       = #{answer.aiScore},
+            is_correct     = #{answer.isCorrect},
+            final_score    = #{answer.finalScore},
+            judge_source   = #{answer.judgeSource},
+            judge_reason   = #{answer.judgeReason},
+            updated_at     = NOW()
+        WHERE id = #{answer.id}
+    </update>
+
+    <select id="selectByAttemptId" resultMap="ExamAnswerResult">
+        SELECT ea.*, qb.stem, qb.question_type, qb.analysis, qb.answer_json
+        FROM exam_answer ea
+        LEFT JOIN question_bank qb ON ea.question_id = qb.id
+        WHERE ea.attempt_id = #{attemptId}
+    </select>
+
+    <select id="sumScoresByAttemptId" resultType="java.math.BigDecimal">
+        SELECT SUM(final_score)
+        FROM exam_answer
+        WHERE attempt_id = #{attemptId}
+    </select>
+
+    <select id="selectPendingAiJudge" resultMap="ExamAnswerResult">
+        SELECT *
+        FROM exam_answer
+        WHERE question_type IN ('SHORT', 'FILL', 'DRAWING')
+          AND ai_result_json IS NULL
+          AND judge_source = 'AI'
+        ORDER BY updated_at ASC
+        LIMIT #{limit}
+    </select>
+
+    <delete id="deleteByAttemptIds">
+        DELETE FROM exam_answer
+        WHERE attempt_id IN
+        <foreach item="item" collection="attemptIds" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+    <update id="updateScore">
+        UPDATE exam_answer
+        SET final_score = #{score},
+            judge_source = 'MANUAL',
+            updated_at = NOW()
+        WHERE id = #{answerId}
+    </update>
+
+    <select id="calculateCategoryErrorRates" resultType="com.example.exam.dto.CategoryErrorRateDTO">
+        SELECT
+            qb.category,
+            COUNT(ea.id) AS totalQuestions,
+            SUM(CASE WHEN ea.is_correct = 0 THEN 1 ELSE 0 END) AS incorrectQuestions
+        FROM
+            exam_answer ea
+        JOIN
+            exam_attempt et ON ea.attempt_id = et.id
+        JOIN
+            question_bank qb ON ea.question_id = qb.id
+        WHERE
+            et.user_id = #{userId}
+        GROUP BY
+            qb.category
+    </select>
+
+</mapper>

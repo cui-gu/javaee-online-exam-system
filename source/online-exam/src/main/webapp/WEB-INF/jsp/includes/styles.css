@@ -1,0 +1,29 @@
+/* existing styles */
+
+.exam-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.exam-info {
+    flex-grow: 1;
+}
+
+.exam-info .badge {
+    font-size: 14px;
+    vertical-align: middle;
+    margin-left: 8px;
+}
+
+.exam-meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 12px;
+    color: #555;
+}
+
+.exam-actions {
+    flex-shrink: 0;
+}

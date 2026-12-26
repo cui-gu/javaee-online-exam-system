@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.UserAccountMapper">
+
+    <resultMap id="UserAccountResult" type="com.example.exam.domain.UserAccount">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="role" property="role"/>
+        <result column="status" property="status"/>
+        <result column="level" property="level"/>
+        <result column="last_login" property="lastLogin"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findByUsername" resultMap="UserAccountResult">
+        SELECT * FROM user_account WHERE username = #{username}
+    </select>
+
+    <select id="findById" resultMap="UserAccountResult">
+        SELECT * FROM user_account WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_account (username, password_hash, role, status, level, created_at, updated_at)
+        VALUES (#{username}, #{passwordHash}, #{role}, #{status}, #{level}, NOW(), NOW())
+    </insert>
+</mapper>

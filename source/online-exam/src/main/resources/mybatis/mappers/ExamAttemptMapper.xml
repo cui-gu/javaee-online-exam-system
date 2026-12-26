@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.ExamAttemptMapper">
+
+    <resultMap id="ExamAttemptResult" type="com.example.exam.domain.ExamAttempt">
+        <id column="id" property="id"/>
+        <result column="paper_id" property="paperId"/>
+        <result column="user_id" property="userId"/>
+        <result column="status" property="status"/>
+        <result column="start_time" property="startTime"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="total_score" property="totalScore"/>
+        <result column="ai_score" property="aiScore"/>
+        <result column="manual_adjust" property="manualAdjust"/>
+        <result column="feedback" property="feedback"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="paper" javaType="com.example.exam.domain.ExamPaper">
+            <id column="paper_id" property="id"/>
+            <result column="paper_title" property="title"/>
+            <result column="paper_description" property="description"/>
+            <result column="paper_total_score" property="totalScore"/>
+            <result column="paper_duration" property="durationMinutes"/>
+            <result column="paper_start_time" property="startTime"/>
+            <result column="paper_end_time" property="endTime"/>
+            <result column="paper_publish_status" property="publishStatus"/>
+        </association>
+        <association property="user" javaType="com.example.exam.domain.UserAccount">
+            <id column="user_id" property="id"/>
+            <result column="user_username" property="username"/>
+            <result column="user_role" property="role"/>
+        </association>
+    </resultMap>
+
+    <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exam_attempt (
+            paper_id, user_id, status, start_time, total_score, ai_score, manual_adjust, feedback
+        ) VALUES (
+            #{paperId}, #{userId}, #{status}, #{startTime}, #{totalScore}, #{aiScore}, #{manualAdjust}, #{feedback}
+        )
+    </insert>
+
+    <update id="markSubmitted">
+        UPDATE exam_attempt
+        SET status = #{status},
+            submit_time = #{submitTime},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateManualAdjust">
+        UPDATE exam_attempt
+        SET manual_adjust = #{manualAdjust},
+            feedback = #{feedback},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateScores" parameterType="com.example.exam.domain.ExamAttempt">
+        UPDATE exam_attempt
+        SET ai_score = #{aiScore},
+            total_score = #{totalScore},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectPendingScoreSync" resultMap="ExamAttemptResult">
+        SELECT ea.*, ep.title AS paper_title, ep.description AS paper_description,
+               ep.total_score AS paper_total_score, ep.duration_minutes AS paper_duration,
+               ep.start_time AS paper_start_time, ep.end_time AS paper_end_time,
+               ep.publish_status AS paper_publish_status
+        FROM exam_attempt ea
+        LEFT JOIN exam_paper ep ON ea.paper_id = ep.id
+        WHERE ea.status = 'FINISHED'
+          AND ea.total_score = 0
+          AND ea.ai_score > 0
+        ORDER BY ea.updated_at ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findByPaperAndUser" resultMap="ExamAttemptResult">
+        SELECT ea.*, ep.title AS paper_title, ep.description AS paper_description,
+               ep.total_score AS paper_total_score, ep.duration_minutes AS paper_duration,
+               ep.start_time AS paper_start_time, ep.end_time AS paper_end_time,
+               ep.publish_status AS paper_publish_status
+        FROM exam_attempt ea
+        LEFT JOIN exam_paper ep ON ea.paper_id = ep.id
+        WHERE ea.paper_id = #{paperId}
+          AND ea.user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <select id="findById" resultMap="ExamAttemptResult">
+        SELECT 
+            ea.id, ea.paper_id, ea.user_id, ea.status, ea.start_time, ea.submit_time, 
+            ea.total_score, ea.ai_score, ea.manual_adjust, ea.feedback, 
+            ea.created_at, ea.updated_at,
+            ep.title AS paper_title, ep.description AS paper_description,
+            ep.total_score AS paper_total_score, ep.duration_minutes AS paper_duration,
+            ep.start_time AS paper_start_time, ep.end_time AS paper_end_time,
+            ep.publish_status AS paper_publish_status
+        FROM exam_attempt ea
+        LEFT JOIN exam_paper ep ON ea.paper_id = ep.id
+        WHERE ea.id = #{id}
+    </select>
+
+    <select id="listByUserId" resultMap="ExamAttemptResult">
+        SELECT ea.*, ep.title AS paper_title, ep.description AS paper_description,
+               ep.total_score AS paper_total_score, ep.duration_minutes AS paper_duration,
+               ep.start_time AS paper_start_time, ep.end_time AS paper_end_time,
+               ep.publish_status AS paper_publish_status
+        FROM exam_attempt ea
+        LEFT JOIN exam_paper ep ON ea.paper_id = ep.id
+        WHERE ea.user_id = #{userId}
+        ORDER BY ea.updated_at DESC
+    </select>
+
+    <select id="findAll" resultMap="ExamAttemptResult">
+        SELECT ea.*, 
+               ep.title AS paper_title, ep.description AS paper_description,
+               ep.total_score AS paper_total_score, ep.duration_minutes AS paper_duration,
+               ep.start_time AS paper_start_time, ep.end_time AS paper_end_time,
+               ep.publish_status AS paper_publish_status,
+               ua.username AS user_username, ua.role AS user_role
+        FROM exam_attempt ea
+        LEFT JOIN exam_paper ep ON ea.paper_id = ep.id
+        LEFT JOIN user_account ua ON ea.user_id = ua.id
+        ORDER BY ea.submit_time DESC
+    </select>
+
+    <select id="findByPaperId" resultMap="ExamAttemptResult">
+        SELECT id, paper_id, user_id, status, start_time, submit_time
+        FROM exam_attempt
+        WHERE paper_id = #{paperId}
+    </select>
+
+    <delete id="deleteByPaperId">
+        DELETE FROM exam_attempt WHERE paper_id = #{paperId}
+    </delete>
+
+    <update id="updateTotalScore">
+        UPDATE exam_attempt
+        SET total_score = #{totalScore},
+            updated_at = NOW()
+        WHERE id = #{attemptId}
+    </update>
+
+    <select id="countByUserIdAndPaperId" resultType="int">
+        SELECT COUNT(*)
+        FROM exam_attempt
+        WHERE user_id = #{userId} AND paper_id = #{paperId}
+    </select>
+
+</mapper>

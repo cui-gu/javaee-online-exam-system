@@ -1,0 +1,33 @@
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+# Build / runtime
+target/
+out/
+build/
+*.class
+*.war
+*.ear
+*.log
+uploads/
+**/webapp/uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+
+# Secrets
+**/.env
+**/secrets.*
+**/local.properties

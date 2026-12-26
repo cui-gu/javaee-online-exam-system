@@ -1,0 +1,50 @@
+# 一键启动本机依赖：MySQL 8 + Redis
+# 使用前请安装 Docker Desktop，然后在项目根目录执行：
+#   docker compose up -d
+# 停止：
+#   docker compose down
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: online-exam-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: online_exam
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    volumes:
+      - online_exam_mysql_data:/var/lib/mysql
+      # 首次启动自动导入建库脚本（仅空数据卷时生效）
+      - ./source/online-exam/src/main/resources/sql/online_exam_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: online-exam-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    # 本地开发默认无密码；生产请自行改成 requirepass
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - online_exam_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  online_exam_mysql_data:
+  online_exam_redis_data:

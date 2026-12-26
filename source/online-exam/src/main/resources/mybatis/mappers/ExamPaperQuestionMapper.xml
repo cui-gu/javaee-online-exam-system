@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.ExamPaperQuestionMapper">
+
+    <insert id="insertBatch">
+        INSERT INTO exam_paper_question (paper_id, question_id, score, order_no)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.paperId}, #{item.questionId}, #{item.score}, 0) -- order_no is temporarily set to 0
+        </foreach>
+    </insert>
+
+    <delete id="deleteByPaperId">
+        DELETE FROM exam_paper_question WHERE paper_id = #{paperId}
+    </delete>
+
+</mapper>

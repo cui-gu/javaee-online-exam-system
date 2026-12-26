@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Context reloadable="true">
+    <Resource
+        name="jdbc/examDS"
+        type="javax.sql.DataSource"
+        maxTotal="50"
+        maxIdle="20"
+        minIdle="5"
+        driverClassName="com.mysql.cj.jdbc.Driver"
+        url="jdbc:mysql://localhost:3306/online_exam?characterEncoding=utf8&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=GMT%2B8&amp;useInformationSchema=true&amp;nullNamePatternMatchesAll=true&amp;tinyInt1isBit=false&amp;useUnicode=true"
+        username="root"
+        password="root123456"
+        maxWaitMillis="5000"/>
+</Context>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.QuestionBankMapper">
+
+    <resultMap id="QuestionBankResult" type="com.example.exam.domain.QuestionBank">
+        <id column="id" property="id"/>
+        <result column="category" property="category"/>
+        <result column="difficulty" property="difficulty"/>
+        <result column="question_type" property="questionType"/>
+        <result column="stem" property="stem"/>
+        <result column="options_json" property="optionsJson"/>
+        <result column="answer_json" property="answerJson"/>
+        <result column="analysis" property="analysis"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <!-- The 'score' is not a direct column but comes from a JSON field in some queries -->
+        <result column="score" property="score"/>
+    </resultMap>
+
+    <!-- 根据关键字和类型搜索题目 -->
+    <sql id="selectFields">id, category, difficulty, question_type, stem, options_json, answer_json, analysis, creator_id, status, created_at, updated_at</sql>
+
+    <select id="search" resultMap="QuestionBankResult">
+        SELECT <include refid="selectFields" />
+        FROM question_bank
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND stem LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="questionType != null and questionType != ''">
+                AND question_type = #{questionType}
+            </if>
+        </where>
+        ORDER BY updated_at DESC
+    </select>
+
+    <!-- 查询所有题目 -->
+    <select id="findAll" resultMap="QuestionBankResult">
+        SELECT <include refid="selectFields" />
+        FROM question_bank ORDER BY updated_at DESC
+    </select>
+
+    <!-- 根据ID查询单个题目 -->
+    <select id="findById" resultMap="QuestionBankResult">
+        SELECT <include refid="selectFields" />
+        FROM question_bank WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO question_bank (category, difficulty, question_type, stem, options_json, answer_json, analysis, creator_id, status)
+        VALUES (#{category}, #{difficulty}, #{questionType}, #{stem}, #{optionsJson}, #{answerJson}, #{analysis}, #{creatorId}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE question_bank
+        SET category = #{category},
+            difficulty = #{difficulty},
+            question_type = #{questionType},
+            stem = #{stem},
+            options_json = #{optionsJson},
+            answer_json = #{answerJson},
+            analysis = #{analysis},
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM question_bank WHERE id = #{id}
+    </delete>
+
+    <select id="findDistinctCategories" resultType="java.lang.String">
+        SELECT DISTINCT category FROM question_bank ORDER BY category
+    </select>
+
+    <!-- 根据分类和难度随机获取指定数量的题目 -->
+    <select id="findRandomQuestions" resultMap="QuestionBankResult">
+        SELECT qb.*, CAST(JSON_UNQUOTE(JSON_EXTRACT(qb.answer_json, '$.score')) AS DECIMAL(10, 2)) AS score
+        FROM question_bank qb
+        WHERE qb.category = #{category}
+          AND qb.difficulty = #{difficulty}
+        ORDER BY RAND()
+        LIMIT #{count}
+    </select>
+
+    <!-- 根据分类和难度获取所有题目 -->
+    <select id="findQuestionsByCategoryAndDifficulty" resultMap="QuestionBankResult">
+        SELECT qb.*, CAST(JSON_UNQUOTE(JSON_EXTRACT(qb.answer_json, '$.score')) AS DECIMAL(10, 2)) AS score
+        FROM question_bank qb
+        WHERE qb.category = #{category}
+          AND qb.difficulty = #{difficulty}
+    </select>
+</mapper>

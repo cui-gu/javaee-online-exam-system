@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.exam.mapper.ExamInvigilateLogMapper">
+
+    <resultMap id="ExamInvigilateLogResult" type="com.example.exam.domain.ExamInvigilateLog">
+        <id column="id" property="id"/>
+        <result column="attempt_id" property="attemptId"/>
+        <result column="event_type" property="eventType"/>
+        <result column="event_detail" property="eventDetail"/>
+        <result column="occurred_at" property="occurredAt"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exam_invigilate_log (attempt_id, event_type, event_detail, occurred_at)
+        VALUES (#{attemptId}, #{eventType}, #{eventDetail}, #{occurredAt})
+    </insert>
+
+    <select id="findByAttemptId" resultMap="ExamInvigilateLogResult">
+        SELECT * FROM exam_invigilate_log WHERE attempt_id = #{attemptId} ORDER BY occurred_at ASC
+    </select>
+
+    <delete id="deleteByAttemptIds">
+        DELETE FROM exam_invigilate_log
+        WHERE attempt_id IN
+        <foreach item="item" collection="attemptIds" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+</mapper>

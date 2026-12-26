@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  默认与根目录 docker-compose.yml 中的 MySQL 一致：
+    host=localhost  port=3306  user=root  password=root123456  db=online_exam
+  若你改了 docker-compose 密码，请同步修改本文件中的 password。
+-->
+<Context reloadable="true">
+    <Resource
+        name="jdbc/examDS"
+        type="javax.sql.DataSource"
+        maxTotal="50"
+        maxIdle="20"
+        minIdle="5"
+        driverClassName="com.mysql.cj.jdbc.Driver"
+        url="jdbc:mysql://localhost:3306/online_exam?characterEncoding=utf8&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=GMT%2B8&amp;useInformationSchema=true&amp;nullNamePatternMatchesAll=true&amp;tinyInt1isBit=false&amp;useUnicode=true"
+        username="root"
+        password="root123456"
+        maxWaitMillis="5000"/>
+</Context>
